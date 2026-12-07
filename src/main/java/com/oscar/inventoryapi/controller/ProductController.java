@@ -1,6 +1,5 @@
 package com.oscar.inventoryapi.controller;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -14,79 +13,61 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-import com.oscar.inventoryapi.model.Product;
+import com.oscar.inventoryapi.dto.ProductRequestDTO;
+import com.oscar.inventoryapi.dto.ProductResponseDTO;
+import com.oscar.inventoryapi.service.ProductService;
+
+import jakarta.validation.Valid;
 
 @RestController
 public class ProductController{
 	
-	private List<Product> products = new ArrayList<>();
+	private final ProductService productService;
 	
-	public ProductController(){
-		products.add(new Product(1, "Teclado", 450.0, 10));
-		products.add(new Product(2, "Mouse", 250.0, 15));
-		products.add(new Product(3, "Monitor", 3500.00, 5));
-		products.add(new Product(4, "Audifonos", 800.00, 20));
+	public ProductController(ProductService productService){
+		this.productService = productService;
 	}
 	
 	@GetMapping("/products")
-	public List<Product> getProducts(){
-		
-		return products;
+	public List<ProductResponseDTO> getProducts(){
+		return productService.getProduct();
 	}
+	
 	
 	@GetMapping("/products/{id}")
-	public ResponseEntity<Product> getProductById(@PathVariable int id) {
-		for (Product product: products) {
-			if (product.getId() == id) {
-				return ResponseEntity.ok(product);
-			}
-		}
-		return ResponseEntity.notFound().build();
+	public ResponseEntity<ProductResponseDTO> getProductById(@PathVariable int id) {
+		ProductResponseDTO product = productService.getProductById(id);
 		
+		return ResponseEntity.ok(product);
 	}
+	
 	
 	@GetMapping("/products/search")
-	public ResponseEntity<List<Product>> searchProducts(@RequestParam String name) {
-		List<Product> coincidencias = new ArrayList<>();
-		for(Product product: products) {
-			if(product.getName().equalsIgnoreCase(name)) {
-				coincidencias.add(product);
-			}
-			
-		}
-		return ResponseEntity.ok(coincidencias);
+	public ResponseEntity<List<ProductResponseDTO>> searchProduct(@RequestParam String name) {
+		List<ProductResponseDTO> coincidences = productService.searchProduct(name);
 		
+		return ResponseEntity.ok(coincidences);
 	}
 	
+	
 	@PostMapping("/products")
-	public ResponseEntity<Product> createProduct(@RequestBody Product product){
-		products.add(product);
-		return ResponseEntity.status(HttpStatus.CREATED).body(product);
-		}
+	public ResponseEntity<ProductResponseDTO> createProduct(@Valid @RequestBody ProductRequestDTO productRequestDTO){
+		ProductResponseDTO response = productService.createProduct(productRequestDTO);
+		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+	
 	
 	@PutMapping("/products/{id}")
-	public ResponseEntity<Product> updateProduct(@PathVariable int id, @RequestBody Product updatedProduct){
-		for (Product product: products) {
-			if(product.getId()== id) {
-				product.setName(updatedProduct.getName());
-				product.setPrice(updatedProduct.getPrice());
-				product.setStock(updatedProduct.getStock());
-				
-				return ResponseEntity.ok(product);
-			}
-		}
-		return ResponseEntity.notFound().build();
+	public ResponseEntity<ProductResponseDTO> updateProduct(
+			 @PathVariable int id, @Valid @RequestBody ProductRequestDTO updatedProduct){
+		ProductResponseDTO product = productService.updateProduct(id, updatedProduct);
+		
+		return ResponseEntity.ok(product);
 	}
 	
 	@DeleteMapping("/products/{id}")
-	public ResponseEntity<Product> deleteProduct(@PathVariable int id){
-		for(Product product: products) {
-			if (product.getId() == id) {
-				products.remove(product);
-				
-				return ResponseEntity.noContent().build();
-			}
-		}
-		return ResponseEntity.notFound().build();
+	public ResponseEntity<Void> deleteProduct(@PathVariable int id){
+		productService.deleteProduct(id);
+		return ResponseEntity.noContent().build();
 	}
 }
